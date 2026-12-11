@@ -1,10 +1,12 @@
 # Team 2 – Smart Bird Feeding Station
+
 ### Group Members
-Priyanka Shinde
-Dominic Uchenna Amalu
-Ifeanyi Nwogu
-Phat Duong
-Rodion Delierghiev
+
+-Priyanka Shinde
+-Dominic Uchenna Amalu
+-Ifeanyi Nwogu
+-Phat Duong
+-Rodion Delierghiev
 
 A Raspberry Pi bird feeder that watches the feeder with a camera, uses a
 machine-learning model to decide **bird / no bird**, measures **temperature and
