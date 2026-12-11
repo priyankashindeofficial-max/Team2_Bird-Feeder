@@ -1,0 +1,17 @@
+# Install into a venv created with --system-site-packages:
+#   python3 -m venv --system-site-packages venv
+#   venv/bin/pip install -r requirements.txt
+#
+# These come from Raspberry Pi OS (apt), not pip:
+#   python3-picamera2  (picamera2 0.3.31)
+#   python3-opencv     (cv2 4.6.0)
+#   python3-flask      (Flask 2.2.2)
+
+edge_impulse_linux==1.2.2       # runs models/team2_birdfeeder.eim
+adafruit-circuitpython-dht==4.0.12  # DHT11 sensor
+rpi-lgpio==0.6                  # GPIO backend for the DHT11 library
+psutil==7.2.2                   # CPU / memory numbers on the dashboard
+smbus2==0.4.2                   # SHT31 sensors in station/station.py
+numpy==1.26.4
+Pillow==9.4.0                   # scripts/predict.py
+ai-edge-litert==2.4.1           # scripts/predict.py (TFLite runtime)

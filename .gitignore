@@ -1,0 +1,25 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Runtime data (databases, saved photos)
+dashboard/data/
+station/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Training photos and generated models (large)
+dataset/BIRD/*
+dataset/NO_BIRD/*
+!dataset/*/.gitkeep
+models/*.keras
+models/saved_model/
+models/*.tflite
+
+# Logs and editor files
+*.log
+.vscode/
+.DS_Store

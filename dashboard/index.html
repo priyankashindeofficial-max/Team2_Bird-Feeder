@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team 2 Bird Feeder</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f4f2;
+    --surface-1: #ffffff;
+    --border: #e2e2de;
+    --grid: #ececea;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --series-1: #257de0;
+    --ref: #9c9c9c;
+    --good: #0aac23;
+    --good-text: #006c10;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111;
+      --surface-1: #191919;
+      --border: #2c2c2c;
+      --grid: #262626;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --series-1: #338ced;
+      --ref: #6b6b6b;
+      --good-text: #3fd65a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+    padding: 20px 24px 8px;
+  }
+  h1 { font-size: 20px; margin: 0; font-weight: 650; }
+  h2 { font-size: 13px; margin: 0 0 10px; font-weight: 600;
+       color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+  .muted { color: var(--text-secondary); }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .dot.off { background: var(--critical); }
+  main { padding: 8px 24px 32px; display: grid; gap: 16px;
+         grid-template-columns: repeat(12, 1fr); max-width: 1400px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border);
+          border-radius: 10px; padding: 16px; min-width: 0; }
+  .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; }
+  .span-4 { grid-column: span 4; } .span-12 { grid-column: span 12; }
+  @media (max-width: 1000px) { .span-7, .span-5, .span-4 { grid-column: span 12; } }
+
+  .camera img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 6px;
+                background: #000; display: block; }
+  .camera .note { margin-top: 8px; font-size: 12px; }
+
+  .verdict { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+  .verdict .icon { width: 56px; height: 56px; border-radius: 50%; display: grid;
+                   place-items: center; font-size: 28px; background: var(--grid); }
+  .verdict.bird .icon { background: color-mix(in srgb, var(--good) 22%, transparent); }
+  .verdict .word { font-size: 34px; font-weight: 700; letter-spacing: -.01em; }
+  .verdict.bird .word { color: var(--good-text); }
+  .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .scores .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .meter { position: relative; height: 10px; border-radius: 5px; background: var(--grid); margin: 22px 0 6px; }
+  .meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--series-1); width: 0; transition: width .4s; }
+  .meter .tick { position: absolute; top: -18px; bottom: -4px; width: 0; border-left: 1px dashed var(--ref); }
+  .meter .tick span { position: absolute; top: -2px; left: 4px; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; margin-top: 14px; }
+  .kv dt { color: var(--text-secondary); } .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+  .tile .label { font-size: 12px; color: var(--text-secondary); }
+  .tile .v { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .v small { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+  .tile .sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: 180px; display: block; overflow: visible; }
+  .chart .axis { font-size: 11px; fill: var(--text-secondary); }
+  .chart .gridline { stroke: var(--grid); stroke-width: 1; }
+  .chart .refline { stroke: var(--ref); stroke-width: 1; stroke-dasharray: 4 4; }
+  .chart .line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .cross { stroke: var(--text-secondary); stroke-width: 1; }
+  .chart .marker { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+  .chart .empty { font-size: 13px; fill: var(--text-secondary); }
+  .tip { position: absolute; pointer-events: none; background: var(--text-primary); color: var(--surface-1);
+         padding: 4px 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -120%); display: none; }
+
+  .status-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 13px; }
+  .status-list li { display: flex; gap: 8px; align-items: baseline; }
+  .badge { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; white-space: nowrap; }
+  .badge.ok { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good-text); }
+  .badge.warn { background: color-mix(in srgb, var(--warning) 28%, transparent); color: var(--text-primary); }
+  .badge.bad { background: color-mix(in srgb, var(--critical) 20%, transparent); color: var(--critical); }
+
+  .visits { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .visit img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 6px; display: block; background: var(--grid); }
+  .visit .meta { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Team 2 Bird Feeder</h1>
+  <span class="live"><span class="dot" id="liveDot"></span><span id="liveText">connecting…</span></span>
+  <span class="muted" id="modelName"></span>
+</header>
+
+<main>
+  <section class="card span-7 camera">
+    <h2>Live camera</h2>
+    <img src="/video" alt="Live camera picture from the feeder">
+    <div class="note muted" id="cameraNote"></div>
+  </section>
+
+  <section class="card span-5">
+    <h2>Bird detection</h2>
+    <div class="verdict" id="verdict">
+      <div class="icon" id="verdictIcon">–</div>
+      <div>
+        <div class="word" id="verdictWord">waiting</div>
+        <div class="muted" id="verdictSub">No result yet</div>
+      </div>
+    </div>
+    <div class="scores">
+      <div><div class="muted">Bird</div><div class="v" id="birdPct">–</div></div>
+      <div><div class="muted">No bird</div><div class="v" id="noBirdPct">–</div></div>
+    </div>
+    <div class="meter" aria-hidden="true">
+      <div class="fill" id="meterFill"></div>
+      <div class="tick" style="left:40%"><span>off 40%</span></div>
+      <div class="tick" style="left:70%"><span>on 70%</span></div>
+    </div>
+    <dl class="kv">
+      <dt>Top label</dt><dd id="topLabel">–</dd>
+      <dt>Frames checked</dt><dd id="classified">–</dd>
+      <dt>Frames with bird</dt><dd id="birdFrames">–</dd>
+      <dt>Last check</dt><dd id="lastCheck">–</dd>
+    </dl>
+  </section>
+
+  <section class="span-12 tiles">
+    <div class="card tile"><div class="label">Temperature (DHT11)</div><div class="v" id="temp">–</div><div class="sub" id="tempSub"></div></div>
+    <div class="card tile"><div class="label">Humidity (DHT11)</div><div class="v" id="hum">–</div><div class="sub" id="humSub"></div></div>
+    <div class="card tile"><div class="label">Bird visits</div><div class="v" id="visits">–</div><div class="sub">saved with photo</div></div>
+    <div class="card tile"><div class="label">Model time per frame</div><div class="v" id="infer">–</div><div class="sub" id="inferSub"></div></div>
+    <div class="card tile"><div class="label">Pi CPU temperature</div><div class="v" id="socTemp">–</div><div class="sub" id="cpuSub"></div></div>
+    <div class="card tile"><div class="label">Memory used</div><div class="v" id="mem">–</div><div class="sub" id="memSub"></div></div>
+  </section>
+
+  <section class="card span-4">
+    <h2>Bird score, last 10 min</h2>
+    <div class="chart" id="chartBird"></div>
+  </section>
+  <section class="card span-4">
+    <h2>Temperature, last 30 min</h2>
+    <div class="chart" id="chartTemp"></div>
+  </section>
+  <section class="card span-4">
+    <h2>Humidity, last 30 min</h2>
+    <div class="chart" id="chartHum"></div>
+  </section>
+
+  <section class="card span-7">
+    <h2>Recent bird visits</h2>
+    <div class="visits" id="visitList"><span class="muted">No visits yet.</span></div>
+  </section>
+
+  <section class="card span-5">
+    <h2>Hardware status</h2>
+    <ul class="status-list" id="statusList"></ul>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 1) => v == null ? "–" : Number(v).toFixed(d);
+const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
+const clock = t => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const isoClock = s => s ? new Date(s).toLocaleTimeString() : "–";
+
+// ---- Small SVG line chart with crosshair + tooltip -------------------------
+function lineChart(el, points, { min, max, unit = "", digits = 1, refs = [], windowSec }) {
+  const W = el.clientWidth || 300, H = 180, L = 36, R = 8, T = 8, B = 22;
+  const now = Date.now() / 1000;
+  const x0 = now - windowSec, x1 = now;
+  const pts = points.filter(p => p[0] >= x0);
+  let lo = min, hi = max;
+  if (lo == null || hi == null) {
+    const ys = pts.map(p => p[1]);
+    const a = ys.length ? Math.min(...ys) : 0, b = ys.length ? Math.max(...ys) : 1;
+    const pad = Math.max(1, (b - a) * 0.2);
+    lo = Math.floor(a - pad); hi = Math.ceil(b + pad);
+  }
+  const sx = t => L + (t - x0) / (x1 - x0) * (W - L - R);
+  const sy = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4, y = sy(v);
+    svg += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/>`;
+    svg += `<text class="axis" x="${L - 6}" y="${y + 4}" text-anchor="end">${unit === "%" && max === 1 ? Math.round(v * 100) : +v.toFixed(0)}</text>`;
+  }
+  for (let i = 0; i <= 2; i++) {
+    const t = x0 + (x1 - x0) * i / 2;
+    svg += `<text class="axis" x="${sx(t)}" y="${H - 4}" text-anchor="${["start", "middle", "end"][i]}">${new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</text>`;
+  }
+  refs.forEach(r => {
+    svg += `<line class="refline" x1="${L}" x2="${W - R}" y1="${sy(r.v)}" y2="${sy(r.v)}"/>`;
+    svg += `<text class="axis" x="${W - R}" y="${sy(r.v) - 4}" text-anchor="end">${r.label}</text>`;
+  });
+  if (pts.length) {
+    const d = pts.map((p, i) => (i ? "L" : "M") + sx(p[0]).toFixed(1) + "," + sy(p[1]).toFixed(1)).join("");
+    svg += `<path class="line" d="${d}"/>`;
+  } else {
+    svg += `<text class="empty" x="${(L + W) / 2}" y="${H / 2}" text-anchor="middle">No data yet</text>`;
+  }
+  svg += `<g class="hover" style="display:none"><line class="cross" y1="${T}" y2="${H - B}"/><circle class="marker" r="5"/></g>`;
+  svg += `<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg><div class="tip"></div>`;
+  el.innerHTML = svg;
+
+  const g = el.querySelector(".hover"), tip = el.querySelector(".tip"), rect = el.querySelector("rect");
+  const show = ev => {
+    if (!pts.length) return;
+    const box = el.querySelector("svg").getBoundingClientRect();
+    const mx = (ev.clientX - box.left) * W / box.width;
+    let best = pts[0];
+    for (const p of pts) if (Math.abs(sx(p[0]) - mx) < Math.abs(sx(best[0]) - mx)) best = p;
+    const px = sx(best[0]), py = sy(best[1]);
+    g.style.display = "";
+    g.querySelector("line").setAttribute("x1", px); g.querySelector("line").setAttribute("x2", px);
+    g.querySelector("circle").setAttribute("cx", px); g.querySelector("circle").setAttribute("cy", py);
+    const val = unit === "%" && max === 1 ? Math.round(best[1] * 100) + "%" : best[1].toFixed(digits) + unit;
+    tip.textContent = `${clock(best[0])} · ${val}`;
+    tip.style.display = "block";
+    tip.style.left = (px * box.width / W) + "px";
+    tip.style.top = (py * box.height / H) + "px";
+  };
+  rect.addEventListener("mousemove", show);
+  rect.addEventListener("mouseleave", () => { g.style.display = "none"; tip.style.display = "none"; });
+  el._hovering = () => g.style.display !== "none";
+}
+
+// ---- Status badges ---------------------------------------------------------
+function badge(kind, text) {
+  const icon = { ok: "✓", warn: "!", bad: "✕" }[kind];
+  return `<span class="badge ${kind}">${icon} ${text}</span>`;
+}
+
+function render(data) {
+  const s = data.state, d = s.detection, dht = s.dht, sys = s.system || {}, m = s.model;
+
+  $("modelName").textContent = m.name ? `Model: ${m.name} · ${m.input}` : "";
+
+  // Detection
+  if (d.bird != null) {
+    const v = $("verdict");
+    v.classList.toggle("bird", d.is_bird);
+    $("verdictIcon").textContent = d.is_bird ? "🐦" : "—";
+    $("verdictWord").textContent = d.is_bird ? "Bird" : "No bird";
+    $("verdictSub").textContent = d.visit_active ? "Visit in progress" : (d.is_bird ? "Score above 70%" : "Score below 70%");
+    $("birdPct").textContent = pct(d.bird);
+    $("noBirdPct").textContent = pct(d.no_bird);
+    $("meterFill").style.width = (d.bird * 100) + "%";
+  }
+  $("topLabel").textContent = d.top_label || "–";
+  $("classified").textContent = d.classified;
+  $("birdFrames").textContent = d.bird_frames;
+  $("lastCheck").textContent = isoClock(d.time);
+
+  // Tiles
+  $("temp").innerHTML = dht.temperature == null ? "–" : `${fmt(dht.temperature, 0)}<small>°C</small>`;
+  $("hum").innerHTML = dht.humidity == null ? "–" : `${fmt(dht.humidity, 0)}<small>%</small>`;
+  const total = dht.reads + dht.errors;
+  const rate = total ? Math.round(dht.reads / total * 100) + "% good reads" : "";
+  $("tempSub").textContent = dht.time ? `at ${isoClock(dht.time)}` : (dht.error || "");
+  $("humSub").textContent = rate;
+  $("visits").textContent = s.visits_total;
+  $("infer").innerHTML = m.last_ms == null ? "–" : `${fmt(m.last_ms, 0)}<small>ms</small>`;
+  $("inferSub").textContent = m.avg_ms == null ? "" : `average ${fmt(m.avg_ms, 0)} ms`;
+  $("socTemp").innerHTML = sys.soc_temp == null ? "–" : `${fmt(sys.soc_temp, 1)}<small>°C</small>`;
+  $("cpuSub").textContent = sys.cpu_percent == null ? "" : `CPU load ${fmt(sys.cpu_percent, 0)}%`;
+  $("mem").innerHTML = sys.mem_used_percent == null ? "–" : `${fmt(sys.mem_used_percent, 0)}<small>%</small>`;
+  $("memSub").textContent = sys.mem_available_mb == null ? "" : `${sys.mem_available_mb} MB free`;
+
+  $("cameraNote").textContent = s.camera.ok
+    ? `${s.camera.fps ?? "–"} frames/s · ${CAMERA_INFO}`
+    : (s.camera.error || "Starting camera…");
+
+  // Charts (skip redraw while the user hovers one)
+  const h = data.history;
+  const draw = (el, ...args) => { if (!(el._hovering && el._hovering())) lineChart(el, ...args); };
+  draw($("chartBird"), h.bird, { min: 0, max: 1, unit: "%", windowSec: 600,
+       refs: [{ v: 0.7, label: "on 70%" }, { v: 0.4, label: "off 40%" }] });
+  draw($("chartTemp"), h.temperature, { unit: " °C", digits: 0, windowSec: 1800 });
+  draw($("chartHum"), h.humidity, { unit: " %", digits: 0, windowSec: 1800 });
+
+  // Hardware status
+  const th = sys.throttled;
+  const items = [
+    ["Camera", s.camera.ok ? badge("ok", "running") : badge("bad", "offline"), s.camera.error || ""],
+    ["Bird model", m.ok ? badge("ok", "loaded") : badge("bad", "not loaded"), m.ok ? `${m.labels} labels` : (m.error || "")],
+    ["DHT11 (GPIO4)", dht.ok ? badge("ok", "reading") : badge("bad", "no data"), `${dht.reads} reads, ${dht.errors} missed`],
+    ["Power", !th ? badge("warn", "unknown")
+        : th.now_undervoltage ? badge("bad", "under-voltage now")
+        : th.ever_undervoltage ? badge("warn", "under-voltage earlier") : badge("ok", "OK"), th ? th.raw : ""],
+    ["CPU throttling", !th ? badge("warn", "unknown")
+        : th.now_throttled ? badge("bad", "throttled now")
+        : th.ever_throttled ? badge("warn", "throttled earlier") : badge("ok", "none"), ""],
+    ["Disk", sys.disk_free_gb == null ? "–" : (sys.disk_free_gb < 1 ? badge("warn", "low") : badge("ok", "OK")), sys.disk_free_gb == null ? "" : `${sys.disk_free_gb} GB free`],
+    ["Pi uptime", "", sys.uptime_h == null ? "" : `${sys.uptime_h} h`],
+  ];
+  $("statusList").innerHTML = items.map(([k, b, t]) =>
+    `<li><span style="min-width:120px">${k}</span>${b}<span class="muted">${t}</span></li>`).join("");
+}
+const CAMERA_INFO = "640×480";
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/status");
+    render(await r.json());
+    $("liveDot").classList.remove("off");
+    $("liveText").textContent = "live · " + new Date().toLocaleTimeString();
+  } catch (e) {
+    $("liveDot").classList.add("off");
+    $("liveText").textContent = "dashboard server not reachable";
+  }
+}
+
+async function refreshVisits() {
+  try {
+    const visits = await (await fetch("/api/visits")).json();
+    if (!visits.length) return;
+    $("visitList").innerHTML = visits.map(v => `
+      <figure class="visit" style="margin:0">
+        <img src="/visits/${encodeURIComponent(v.image)}" alt="Bird visit at ${v.start}" loading="lazy">
+        <figcaption class="meta">${isoClock(v.start)} · best ${Math.round(v.best_score * 100)}% · ${v.frames} frames
+          ${v.temperature != null ? `· ${v.temperature}°C` : ""}</figcaption>
+      </figure>`).join("");
+  } catch (e) {}
+}
+
+refresh(); refreshVisits();
+setInterval(refresh, 1000);
+setInterval(refreshVisits, 5000);
+</script>
+</body>
+</html>
